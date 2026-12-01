@@ -18,7 +18,7 @@ namespace TestDataGrid
         {
             _verificationMode = verificationMode;
             InitializeComponent();
-            ThemeManager.Instance.ApplyTheme("Office-Dark");
+            ThemeManager.Instance.ApplyTheme("Ribbon-Dark");
             dataGrid.CellClick += DataGridCellClick;
             dataGrid.RowContextMenuRequested += ShowStudentContextMenu;
             dataGrid.EditRequested += EditStudent;
