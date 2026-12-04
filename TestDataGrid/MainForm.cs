@@ -78,7 +78,7 @@ public sealed class MainForm : EnterpriseToolbarForm
     {
         Store = store ?? new SchoolStore();
         _interactive = interactive;
-        if (ThemeManager.Instance.AvailableThemes.Any(theme => theme.Name == Store.Data.Settings.Theme)) ThemeManager.Instance.ApplyTheme(Store.Data.Settings.Theme);
+        SchoolUi.ApplyAppearance(Store.Data.Settings);
         Text = Store.Data.Settings.SchoolName;
         Icon = SystemIcons.Application;
         ClientSize = new Size(1400, 850 + CaptionHeight); MinimumSize = new Size(1050, 650);
@@ -143,7 +143,7 @@ public sealed class MainForm : EnterpriseToolbarForm
         Store.Changed += StoreChanged;
         FormClosed += (_, _) =>
         {
-            ThemeManager.Instance.ThemeChanged -= ThemeChanged; Store.Changed -= StoreChanged;
+            ThemeManager.Instance.ThemeChanged -= ThemeChanged; Store.Changed -= StoreChanged; WindowsThemeSync.Disable();
             _focusTimer.Dispose(); _tip?.Dispose(); _tray.Dispose(); _toast?.Dispose(); _taskbar?.Dispose(); _overlay.Dispose(); _widget?.Dispose();
         };
         Shown += (_, _) => { if (_interactive) RaiseStartupAlerts(); };
@@ -362,6 +362,36 @@ public sealed class MainForm : EnterpriseToolbarForm
             item.Click += (_, _) => { ThemeManager.Instance.ApplyTheme(name); Store.Transaction(data => data.Settings.Theme = name); };
             _themeMenu.DropDownItems.Add(item);
         }
+
+        var settings = Store.Data.Settings;
+        _themeMenu.DropDownItems.Add(new ToolStripSeparator());
+        var accents = new ToolStripMenuItem("Accent");
+        foreach (var accent in new[] { SchoolUi.DefaultAccent }.Concat(ThemeAccents.Swatches.Select(swatch => swatch.Name)))
+        {
+            var value = accent == SchoolUi.DefaultAccent ? string.Empty : accent;
+            var item = new ToolStripMenuItem(accent) { Checked = string.Equals(settings.Accent, value, StringComparison.OrdinalIgnoreCase) };
+            item.Click += (_, _) => { ThemeManager.Instance.SetAccent(value); Store.Transaction(data => data.Settings.Accent = value); };
+            accents.DropDownItems.Add(item);
+        }
+        _themeMenu.DropDownItems.Add(accents);
+
+        var densities = new ToolStripMenuItem("Density");
+        foreach (var density in Enum.GetValues<ThemeDensity>())
+        {
+            var item = new ToolStripMenuItem(density.ToString()) { Checked = ThemeManager.Instance.Density == density };
+            item.Click += (_, _) => { ThemeManager.Instance.SetDensity(density); Store.Transaction(data => data.Settings.Density = density.ToString()); };
+            densities.DropDownItems.Add(item);
+        }
+        _themeMenu.DropDownItems.Add(densities);
+
+        var follow = new ToolStripMenuItem("Follow Windows light/dark") { Checked = settings.FollowWindows };
+        follow.Click += (_, _) =>
+        {
+            var enable = !settings.FollowWindows;
+            Store.Transaction(data => data.Settings.FollowWindows = enable);
+            SchoolUi.ApplyAppearance(Store.Data.Settings);
+        };
+        _themeMenu.DropDownItems.Add(follow);
     }
 
     private void BuildTaskbarButtons()
@@ -592,6 +622,7 @@ public sealed class MainForm : EnterpriseToolbarForm
     private void ApplySchoolColors()
     {
         SchoolUi.Apply(this);
+        SchoolUi.ApplyDensity(this);
         _identity.BackColor = SchoolUi.Header;
     }
 }

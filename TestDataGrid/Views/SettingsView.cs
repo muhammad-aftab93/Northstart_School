@@ -14,6 +14,13 @@ public sealed class ThemeNameConverter : StringConverter
     public override StandardValuesCollection GetStandardValues(ITypeDescriptorContext? context) => new(ThemeManager.Instance.AvailableThemes.Select(theme => theme.Name).ToArray());
 }
 
+public sealed class AccentNameConverter : StringConverter
+{
+    public override bool GetStandardValuesSupported(ITypeDescriptorContext? context) => true;
+    public override bool GetStandardValuesExclusive(ITypeDescriptorContext? context) => true;
+    public override StandardValuesCollection GetStandardValues(ITypeDescriptorContext? context) => new(new[] { SchoolUi.DefaultAccent }.Concat(ThemeAccents.Swatches.Select(swatch => swatch.Name)).ToArray());
+}
+
 /// <summary>What the property inspector shows on the settings page: the theme switch and read-only facts about the data.</summary>
 public sealed class WorkspacePreferences
 {
@@ -26,6 +33,33 @@ public sealed class WorkspacePreferences
     {
         get => _settings.Theme;
         set { ThemeManager.Instance.ApplyTheme(value); _settings.Theme = value; _store.Transaction(data => data.Settings.Theme = value); }
+    }
+
+    [Category("Appearance"), DisplayName("Accent"), Description("Accent color of every screen; \"Theme default\" keeps the theme's own color."), TypeConverter(typeof(AccentNameConverter))]
+    public string Accent
+    {
+        get => string.IsNullOrEmpty(_settings.Accent) ? SchoolUi.DefaultAccent : _settings.Accent;
+        set
+        {
+            var accent = value == SchoolUi.DefaultAccent ? string.Empty : value;
+            ThemeManager.Instance.SetAccent(accent);
+            _settings.Accent = accent;
+            _store.Transaction(data => data.Settings.Accent = accent);
+        }
+    }
+
+    [Category("Appearance"), DisplayName("Density"), Description("Row height of the lists: compact, comfortable or spacious.")]
+    public ThemeDensity Density
+    {
+        get => Enum.TryParse<ThemeDensity>(_settings.Density, true, out var density) ? density : ThemeDensity.Comfortable;
+        set { ThemeManager.Instance.SetDensity(value); _settings.Density = value.ToString(); _store.Transaction(data => data.Settings.Density = value.ToString()); }
+    }
+
+    [Category("Appearance"), DisplayName("Follow Windows"), Description("Switches between the light and dark variant of the theme with the Windows app mode.")]
+    public bool FollowWindows
+    {
+        get => _settings.FollowWindows;
+        set { _settings.FollowWindows = value; _store.Transaction(data => data.Settings.FollowWindows = value); SchoolUi.ApplyAppearance(_settings); }
     }
 
     [Category("Data"), DisplayName("Data file"), Description("Where the school records are stored."), ReadOnly(true)]
@@ -93,7 +127,7 @@ public sealed class SettingsView : UserControl
                     if (model.SelectedCommandId == "safe") _store.Backup(Path.Combine(Path.GetDirectoryName(dialog.FileName)!, "before-restore-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".json"));
                     _store.Restore(dialog.FileName);
                 }
-                if (ThemeManager.Instance.AvailableThemes.Any(theme => theme.Name == _store.Data.Settings.Theme)) ThemeManager.Instance.ApplyTheme(_store.Data.Settings.Theme);
+                SchoolUi.ApplyAppearance(_store.Data.Settings);
                 var fresh = SchoolStore.Clone(_store.Data.Settings);
                 _entry.Entity = fresh;
                 _preferences.SelectedObject = new WorkspacePreferences(_store, fresh);

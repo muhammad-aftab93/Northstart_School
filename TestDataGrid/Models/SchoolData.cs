@@ -138,6 +138,15 @@ public sealed class SchoolSettings
     [Browsable(false)]
     public string Theme { get; set; } = "Fluent-Light";
 
+    [Browsable(false)]
+    public string Accent { get; set; } = string.Empty;
+
+    [Browsable(false)]
+    public string Density { get; set; } = "Comfortable";
+
+    [Browsable(false)]
+    public bool FollowWindows { get; set; }
+
     [Display(Name = "Rows per page", GroupName = "Lists", Order = 3, Description = "Page size of every list. Between 5 and 500.")]
     [Range(5, 500)]
     public int PageSize { get; set; } = 25;

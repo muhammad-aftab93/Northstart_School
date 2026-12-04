@@ -208,6 +208,22 @@ internal static class SchoolVerification
         preferences.Theme = "Fluent-Dark";
         check(new SchoolStore(file).Data.Settings.Theme == "Fluent-Dark", "Theme preference persists");
         preferences.Theme = themeName;
+
+        var manager = EnterpriseUI.Theming.ThemeManager.Instance;
+        preferences.Accent = "Teal";
+        check(new SchoolStore(file).Data.Settings.Accent == "Teal" && manager.Accent == "Teal", "Accent preference persists and applies");
+        check(manager.CurrentTheme.GetToken(EnterpriseUI.Theming.DesignTokens.Primary) != manager.BaseTheme.GetToken(EnterpriseUI.Theming.DesignTokens.Primary), "Accent changes the primary color of every screen");
+        main.Navigate("Students");
+        double GridRowHeight() => FindControls(main.CurrentView)
+            .Where(control => control.GetType().GetProperty("ItemHeight")?.PropertyType == typeof(double))
+            .Select(control => (double)control.GetType().GetProperty("ItemHeight")!.GetValue(control)!).DefaultIfEmpty(0).Max();
+        var comfortable = GridRowHeight();
+        preferences.Density = EnterpriseUI.Theming.ThemeDensity.Compact;
+        var compact = GridRowHeight();
+        check(comfortable > 0 && compact < comfortable && new SchoolStore(file).Data.Settings.Density == "Compact", "Density preference persists and shrinks the grid rows");
+        preferences.Density = EnterpriseUI.Theming.ThemeDensity.Comfortable;
+        preferences.Accent = SchoolUi.DefaultAccent;
+        check(GridRowHeight() == comfortable && manager.Accent == null, "Density and accent return to the theme defaults");
     }
 
     private static async Task VerifyInteractiveControlsAsync(MainForm main, SchoolStore store, Action<bool, string> check)

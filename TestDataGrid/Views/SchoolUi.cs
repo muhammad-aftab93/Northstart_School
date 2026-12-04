@@ -67,6 +67,49 @@ public static class SchoolUi
             else Apply(control);
         }
     }
+
+    public const string DefaultAccent = "Theme default";
+
+    /// <summary>Applies the saved theme, accent, density and Windows tracking; an unknown name leaves that part unchanged.</summary>
+    public static void ApplyAppearance(SchoolSettings settings)
+    {
+        var manager = ThemeManager.Instance;
+        if (manager.AvailableThemes.Any(theme => theme.Name == settings.Theme)) manager.ApplyTheme(settings.Theme);
+        manager.SetDensity(Enum.TryParse<ThemeDensity>(settings.Density, true, out var density) ? density : ThemeDensity.Comfortable);
+        try { manager.SetAccent(string.IsNullOrWhiteSpace(settings.Accent) ? null : settings.Accent); }
+        catch (ArgumentException) { manager.SetAccent(null); }
+        if (settings.FollowWindows) WindowsThemeSync.Enable(followDarkMode: true, followAccent: false);
+        else WindowsThemeSync.Disable();
+    }
+
+    private sealed class Baseline { public double Height; }
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Control, Baseline> Baselines = new();
+
+    /// <summary>Scales the row height of every data grid under <paramref name="root"/> by the active density relative to the comfortable theme.</summary>
+    public static void ApplyDensity(Control root)
+    {
+        var manager = ThemeManager.Instance;
+        var factor = (double)EnterpriseThemeEngine.GetControlHeight(manager.CurrentTheme) / EnterpriseThemeEngine.GetControlHeight(manager.BaseTheme);
+        ScaleGrids(root, factor);
+    }
+
+    private static void ScaleGrids(Control control, double factor)
+    {
+        if (IsDataGrid(control.GetType()) && control.GetType().GetProperty("ItemHeight") is { } property && property.PropertyType == typeof(double))
+        {
+            var baseline = Baselines.GetValue(control, c => new Baseline { Height = (double)property.GetValue(c)! });
+            var target = Math.Round(baseline.Height * factor);
+            if ((double)property.GetValue(control)! != target) property.SetValue(control, target);
+        }
+        foreach (Control child in control.Controls) ScaleGrids(child, factor);
+    }
+
+    private static bool IsDataGrid(Type? type)
+    {
+        for (; type != null; type = type.BaseType)
+            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(EnterpriseDataGrid<>)) return true;
+        return false;
+    }
 }
 
 public sealed record LookupOption(int Id, string Label);
