@@ -171,6 +171,28 @@ internal static class SchoolVerification
         await Task.Delay(300);
         check(students.Grid.TotalRecordCount == store.Data.Students.Count, "Clearing the facets restores every student");
 
+        var records = students.Grid;
+        records.SelectionMode = EnterpriseUI.Grids.GridSelectionMode.MultipleRows;
+        records.ClearSelectedItems();
+        records.FirstPage();
+        await Task.Delay(200);
+        if (records.PageCount > 1 && records.TryGetItemAt(0, out var picked))
+        {
+            records.Selection.Click(0, 0);
+            records.NextPage();
+            await Task.Delay(300);
+            check(records.SelectedCount == 1 && records.SelectedItems.Contains(picked), "Student selection survives paging");
+            records.SortBy(nameof(StudentRecord.FullName), System.ComponentModel.ListSortDirection.Descending);
+            await Task.Delay(300);
+            check(records.SelectedItems.Contains(picked), "Student selection survives sorting");
+            records.ClearSort();
+            await Task.Delay(200);
+        }
+        records.ClearSelectedItems();
+        records.SelectionMode = EnterpriseUI.Grids.GridSelectionMode.SingleRow;
+        records.FirstPage();
+        await Task.Delay(200);
+
         main.Navigate("Courses");
         var courses = (CoursesView)main.CurrentView;
         var department = courses.Tree.Nodes[0].Nodes[0];

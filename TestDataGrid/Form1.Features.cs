@@ -250,11 +250,8 @@ public partial class Form1
 
     private IReadOnlyList<Student> GetSelectedStudents()
     {
-        var indices = dataGrid.Selection.SelectedRows.Concat(dataGrid.Selection.CellRanges.SelectMany(range => Enumerable.Range(range.RowFrom, range.RowTo - range.RowFrom + 1))).Distinct();
-        var selected = new List<Student>();
-        foreach (var index in indices)
-            if (dataGrid.TryGetRowAt(index, out var selectedRow) && selectedRow.Kind == GridRowKind.Data && selectedRow.Item != null)
-                selected.Add(selectedRow.Item);
+        // SelectedItems covers every page, so bulk actions reach rows selected before paging or sorting.
+        var selected = dataGrid.SelectedItems.ToList();
         if (selected.Count == 0 && dataGrid.TryGetRowAt(dataGrid.Selection.FocusedRow, out var row) && row.Kind == GridRowKind.Data && row.Item != null)
             selected.Add(row.Item);
         return selected;
@@ -424,7 +421,7 @@ public partial class Form1
     private void UpdateWorkspaceStatus()
     {
         if (_status == null || IsDisposed) return;
-        _status.Text = $"{dataGrid.TotalRecordCount:N0} students | {dataGrid.PagerText} | Selected: {GetSelectedStudents().Count} | Pending: {dataGrid.PendingChanges.Count} | Errors: {dataGrid.ValidationSummary.Count} | Requests: {_remoteRequests}";
+        _status.Text = $"{dataGrid.TotalRecordCount:N0} students | {dataGrid.PagerText} | Selected: {dataGrid.SelectedItems.Count} | Pending: {dataGrid.PendingChanges.Count} | Errors: {dataGrid.ValidationSummary.Count} | Requests: {_remoteRequests}";
         _undo.Enabled = !_busy && dataGrid.CanUndo;
         _redo.Enabled = !_busy && dataGrid.CanRedo;
         _save.Enabled = _discard.Enabled = !_busy && dataGrid.HasPendingChanges;

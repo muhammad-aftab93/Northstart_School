@@ -92,7 +92,7 @@ public partial class Form1
         var returnButton = new EnterpriseButtonControl { Text = "Return Selected", Glyph = "\u21A9", Variant = EnterpriseButtonVariant.Outline, Dock = DockStyle.Bottom, Height = 36, ToolTipText = "Move the selected students back to the main grid" };
         returnButton.Click += async (_, _) => await RunGridOperationAsync(async () =>
         {
-            var selected = _transferGrid.Selection.SelectedRows.Select(index => _transferGrid.TryGetRowAt(index, out var row) ? row.Item : null).OfType<Student>().ToList();
+            var selected = _transferGrid.SelectedItems.ToList();
             _transferGrid.TransferRows(selected, dataGrid);
             RebuildAddressRelation();
             await dataGrid.RefreshDataAsync();
