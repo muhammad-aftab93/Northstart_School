@@ -21,6 +21,7 @@ public sealed class ReportsView : UserControl
         _reports.SetItems(new[] { "Outstanding Fees", "Attendance Summary", "Course Results", "Activity Log" });
         toolbar.AddControl("Report", _reports);
         toolbar.AddCommand("Refresh", Reload);
+        toolbar.AddCommand("PDF preview", ShowPdfPreview);
         async Task ExportAsyncTo(string extension)
         {
             using var dialog = new SaveFileDialog { Filter = extension.ToUpperInvariant() + "|*." + extension, FileName = "school-report." + extension };
@@ -56,6 +57,22 @@ public sealed class ReportsView : UserControl
         SchoolUi.Apply(this);
     }
     private void Changed(object? sender, EventArgs e) => Reload();
+
+    /// <summary>Shows the PDF pack of all reports in the themed viewer: paging, zoom, fit and text search.</summary>
+    private void ShowPdfPreview()
+    {
+        try
+        {
+            var bytes = EnterprisePdfEngine.Write(SchoolDocuments.BuildReportPack(_store.Data));
+            using var window = new EnterpriseForm { Text = "Report pack preview", ClientSize = new Size(900, 640 + 36), StartPosition = FormStartPosition.CenterParent };
+            var viewer = new EnterprisePdfViewerControl { Dock = DockStyle.Fill, AccessibleName = "Report pack preview" };
+            viewer.Load(bytes);
+            viewer.FitMode = PdfFitMode.FitWidth;
+            window.Controls.Add(viewer);
+            window.ShowDialog(FindForm());
+        }
+        catch (Exception exception) { SchoolUi.Report(this, exception.Message, "PDF preview"); }
+    }
     private void Reload()
     {
         var sheet = SchoolReports.Build(_store.Data, (string)_reports.SelectedItem!).Sheets[0];

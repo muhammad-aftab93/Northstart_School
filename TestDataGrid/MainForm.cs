@@ -355,12 +355,24 @@ public sealed class MainForm : EnterpriseToolbarForm
     private void RebuildThemeMenu()
     {
         _themeMenu.DropDownItems.Clear();
-        foreach (var theme in ThemeManager.Instance.AvailableThemes)
+        // One sub menu per family: each family also fixes shape and surface (button shape, gradients, grid lines, selection), not only colors.
+        foreach (var family in ThemeManager.Instance.AvailableThemes.GroupBy(theme => theme.Type).OrderBy(group => group.Key))
         {
-            var name = theme.Name;
-            var item = new ToolStripMenuItem(name) { Checked = name == ThemeManager.Instance.CurrentTheme.Name };
-            item.Click += (_, _) => { ThemeManager.Instance.ApplyTheme(name); Store.Transaction(data => data.Settings.Theme = name); };
-            _themeMenu.DropDownItems.Add(item);
+            var style = EnterpriseUI.WinForms.Chrome.StyleFor(family.First());
+            var familyItem = new ToolStripMenuItem(family.Key.ToString())
+            {
+                Checked = ThemeManager.Instance.BaseTheme.Type == family.Key,
+                ToolTipText = $"Buttons: {style.ButtonShape}/{style.ButtonFill}; inputs: {style.Input}; grid lines: {style.GridLines}; selection: {style.Selection}; tabs: {style.Tabs}"
+            };
+            foreach (var theme in family.OrderBy(theme => theme.Name, StringComparer.OrdinalIgnoreCase))
+            {
+                var name = theme.Name;
+                var item = new ToolStripMenuItem(name) { Checked = name == ThemeManager.Instance.BaseTheme.Name };
+                item.Click += (_, _) => { ThemeManager.Instance.ApplyTheme(name); Store.Transaction(data => data.Settings.Theme = name); };
+                familyItem.DropDownItems.Add(item);
+            }
+
+            _themeMenu.DropDownItems.Add(familyItem);
         }
 
         var settings = Store.Data.Settings;

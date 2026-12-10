@@ -112,7 +112,7 @@ internal static class SchoolVerification
                     store.Transaction(data => { data.Tasks[0].Status = "Done"; data.Tasks[0].Progress = 100; });
                     Check(new SchoolStore(file).Data.Tasks[0].Status == "Done", "Task status transitions persist");
                     var currentTheme = EnterpriseUI.Theming.ThemeManager.Instance.CurrentTheme;
-                    foreach (var theme in new[] { "Fluent-Dark", "HighContrast-Black", "Fluent-Light" })
+                    foreach (var theme in new[] { "Fluent-Dark", "HighContrast-Black", "Aqua-Light", "Crystal-Dark", "Metro-Light", "Material-Light", "Slate-Dark", "Glacier-Light", "Fluent-Light" })
                     {
                         EnterpriseUI.Theming.ThemeManager.Instance.ApplyTheme(theme); main.Navigate("Students"); await Task.Delay(30);
                         Check(main.CurrentView.Width > 500, theme + " management screen updates");

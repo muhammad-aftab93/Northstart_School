@@ -28,6 +28,8 @@ Northstar School is an offline Windows desktop sample for managing day-to-day sc
 - Touch keyboard that follows the focused text box, page tips, and a busy indicator for exports and backups
 - Themed window frame with a title bar that holds menus (File, View with theme and lesson widget, Help), Admit and Roll call buttons, a notification bell with the unread count, and a search box that asks the assistant
 - Status bar with the student count, a live "new alerts" link that opens the notification centre, and the active theme
+- 20 themes in six-plus families (View → Theme groups them by family). Each family sets button shape, fills, input style, grid lines and selection style, so Aqua has pill buttons with gloss, Metro is square and flat, and Crystal uses gradients
+- Student edit dialog built from the library's input, spin, check and drop-down editors with a validation provider; Reports can preview a PDF in the PDF viewer control
 - Notification centre as a slide-in flyout, and a start-of-day briefing alert (pin, options and links to Finance, Tasks or Timetable; switch it off in Settings)
 - Taskbar integration: busy indicator, unread badge, and Overview / Roll call / Assistant thumbnail buttons
 - Busy overlay that dims and blocks the screen during exports and backups, and toasts with Open / Show in folder actions when they finish

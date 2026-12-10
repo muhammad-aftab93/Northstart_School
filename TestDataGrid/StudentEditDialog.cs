@@ -8,9 +8,9 @@ namespace TestDataGrid;
 public sealed class StudentEditDialog : EnterpriseForm
 {
     private readonly GridRowEditSession<Student> _session;
-    private readonly TextBox _nameInput;
-    private readonly TextBox _emailInput;
-    private readonly ErrorProvider _errors;
+    private readonly EnterpriseInputControl _nameInput;
+    private readonly EnterpriseInputControl _emailInput;
+    private readonly EnterpriseValidationProvider _errors;
     private readonly List<(GridColumn Column, Control Input)> _inputs = new();
 
     public StudentEditDialog(GridRowEditSession<Student> session, IEnumerable<GridColumn> columns)
@@ -77,28 +77,34 @@ public sealed class StudentEditDialog : EnterpriseForm
             var value = column.GetValue(session.Item);
             Control input;
             if (column.ColumnType == GridColumnType.Boolean)
-                input = new CheckBox { Checked = value is true, AutoSize = true };
+                input = new EnterpriseCheckControl { Checked = value is true, Height = 30 };
             else if (column.ColumnType == GridColumnType.Date && value is DateTime date)
                 input = new EnterpriseDateOnlyPickerControl { Value = DateOnly.FromDateTime(date), PlaceholderText = "Pick a date" };
             else if (column.ColumnType == GridColumnType.ComboBox && column.ComboItems != null)
             {
-                var combo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
-                combo.Items.AddRange(column.ComboItems.ToArray());
-                combo.SelectedItem = value;
+                var combo = new EnterpriseDropDownControl { Height = 34 };
+                combo.SetItems(column.ComboItems.Select(item => Convert.ToString(item, System.Globalization.CultureInfo.CurrentCulture) ?? string.Empty));
+                combo.SelectedItem = Convert.ToString(value, System.Globalization.CultureInfo.CurrentCulture);
                 input = combo;
             }
+            else if (column.ColumnType == GridColumnType.Numeric && value is IConvertible && value is not string)
+            {
+                var number = Convert.ToDecimal(value, System.Globalization.CultureInfo.InvariantCulture);
+                var integral = value is int or long or short or byte;
+                input = new EnterpriseSpinEditorControl { Minimum = -1_000_000_000m, Maximum = 1_000_000_000m, DecimalPlaces = integral ? 0 : 2, Increment = integral ? 1m : 0.1m, Value = number, Height = 34 };
+            }
             else
-                input = new TextBox { Text = Convert.ToString(value, System.Globalization.CultureInfo.CurrentCulture), BackColor = surface, ForeColor = text };
-
+                input = new EnterpriseInputControl { Text = Convert.ToString(value, System.Globalization.CultureInfo.CurrentCulture), Height = 34 };
             input.Anchor = AnchorStyles.Left | AnchorStyles.Right;
-            input.AccessibleName = column.Title;
+            if (input is EnterpriseInputControl themedInput) themedInput.AccessibleName = column.Title;
+            else input.AccessibleName = column.Title;
             fields.Controls.Add(new Label { Text = column.Title, AutoSize = true, Anchor = AnchorStyles.Left }, 0, rowIndex);
             fields.Controls.Add(input, 1, rowIndex);
             _inputs.Add((column, input));
         }
-        _nameInput = (TextBox)_inputs.First(input => input.Column.Field == nameof(Student.Name)).Input;
-        _emailInput = (TextBox)_inputs.First(input => input.Column.Field == nameof(Student.Email)).Input;
-        _errors = new ErrorProvider { ContainerControl = this, BlinkStyle = ErrorBlinkStyle.NeverBlink };
+        _nameInput = (EnterpriseInputControl)_inputs.First(input => input.Column.Field == nameof(Student.Name)).Input;
+        _emailInput = (EnterpriseInputControl)_inputs.First(input => input.Column.Field == nameof(Student.Email)).Input;
+        _errors = new EnterpriseValidationProvider { ContainerControl = this };
 
         var save = new EnterpriseButtonControl { Text = "&Save", Glyph = "\u2714", Width = 100, Height = 34, ToolTipText = "Save the student (Alt+S)" };
         var cancel = new EnterpriseButtonControl { Text = "&Cancel", Variant = EnterpriseButtonVariant.Outline, Width = 100, Height = 34, DialogResult = DialogResult.Cancel };
@@ -126,16 +132,17 @@ public sealed class StudentEditDialog : EnterpriseForm
         var email = _emailInput.Text.Trim();
         if (string.IsNullOrWhiteSpace(name)) _errors.SetError(_nameInput, "Enter a student name.");
         if (!MailAddress.TryCreate(email, out _)) _errors.SetError(_emailInput, "Enter a valid email address.");
-        if (_errors.GetError(_nameInput).Length > 0 || _errors.GetError(_emailInput).Length > 0) return;
+        if (_errors.Errors.ContainsKey(_nameInput) || _errors.Errors.ContainsKey(_emailInput)) return;
 
         foreach (var (column, input) in _inputs)
         {
             _session.SetValue(column.Field, input switch
             {
-                CheckBox checkbox => checkbox.Checked,
+                EnterpriseCheckControl checkbox => checkbox.Checked,
                 EnterpriseDateOnlyPickerControl picker => picker.Value?.ToDateTime(TimeOnly.MinValue),
-                ComboBox combo => combo.SelectedItem,
-                TextBox textbox => textbox.Text.Trim(),
+                EnterpriseDropDownControl combo => combo.SelectedItem,
+                EnterpriseSpinEditorControl spin => spin.Value.ToString(System.Globalization.CultureInfo.CurrentCulture),
+                EnterpriseInputControl textbox => textbox.Text.Trim(),
                 _ => null
             });
         }
