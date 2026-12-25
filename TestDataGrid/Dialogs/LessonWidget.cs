@@ -14,6 +14,8 @@ public sealed class LessonWidget : EnterpriseShapedForm
     private readonly SchoolStore _store;
     private readonly EnterpriseLabelControl _text = new() { MarkupMode = LabelMarkupMode.Markdown, Location = new Point(22, 16), Size = new Size(300, 86), AccessibleName = "Current and next lesson" };
     private readonly System.Windows.Forms.Timer _clock = new() { Interval = 30000 };
+    private readonly EnterpriseCountdownBarControl _bar = new() { Location = new Point(22, 106), Size = new Size(200, 46), BlockCount = 30, AlarmSeconds = 5, AccessibleName = "Minutes left in the lesson" };
+    private readonly EnterpriseStatusLampControl _lamp = new() { Location = new Point(232, 116), Size = new Size(100, 26), Text = "In lesson", AccessibleName = "Lesson in progress" };
 
     [DllImport("user32.dll")] private static extern bool ReleaseCapture();
     [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr handle, int message, IntPtr wParam, IntPtr lParam);
@@ -23,7 +25,7 @@ public sealed class LessonWidget : EnterpriseShapedForm
         _store = store;
         Shape = EnterpriseFormShape.RoundedRectangle;
         CornerRadius = 26;
-        ClientSize = new Size(344, 118);
+        ClientSize = new Size(344, 164);
         TopMost = true;
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.Manual;
@@ -37,6 +39,8 @@ public sealed class LessonWidget : EnterpriseShapedForm
         _text.Width = ClientSize.Width - 70;
         _text.MouseDown += (_, e) => { if (e.Button == MouseButtons.Left) { ReleaseCapture(); SendMessage(Handle, WmNcLButtonDown, (IntPtr)HtCaption, IntPtr.Zero); } };
         Controls.Add(_text);
+        Controls.Add(_bar);
+        Controls.Add(_lamp);
         Controls.Add(close);
         _clock.Tick += (_, _) => Refresh_();
         _clock.Start();
@@ -45,7 +49,23 @@ public sealed class LessonWidget : EnterpriseShapedForm
 
     public string Summary => _text.PlainText;
 
-    private void Refresh_() => _text.Text = Describe(_store.Data, DateTime.Now);
+    private void Refresh_()
+    {
+        var now = DateTime.Now;
+        _text.Text = Describe(_store.Data, now);
+        var current = _store.Data.Lessons.Where(item => item.StartsAt <= now && item.EndsAt > now).OrderBy(item => item.StartsAt).FirstOrDefault();
+        _lamp.IsLit = current != null;
+        if (current == null)
+        {
+            _bar.Seconds = 0;
+            return;
+        }
+
+        // The bar counts minutes: one block per 1/30 of the lesson, alarm in the last 5 minutes.
+        var length = (int)Math.Ceiling((current.EndsAt - current.StartsAt).TotalMinutes);
+        _bar.SecondsPerBlock = Math.Max(1, (int)Math.Ceiling(length / 30.0));
+        _bar.Seconds = (int)Math.Ceiling((current.EndsAt - now).TotalMinutes);
+    }
 
     /// <summary>The lesson in progress and the next one at <paramref name="now"/>, as Markdown.</summary>
     public static string Describe(SchoolData data, DateTime now)

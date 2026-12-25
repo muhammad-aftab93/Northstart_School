@@ -104,6 +104,19 @@ public sealed class SettingsView : UserControl
         var toolbar = new CommandBar();
         void Command(string title, Action action) => toolbar.AddCommand(title, action);
         Command("Theme Editor", () => { using var dialog = new Dialogs.SchoolThemeDialog(); dialog.ShowDialog(FindForm()); });
+        Command("Grading Policy", () =>
+        {
+            var policy = SchoolStore.Clone(_store.Data.Settings);
+            using var dialog = new Dialogs.GradingPolicyDialog(policy);
+            if (dialog.ShowDialog(FindForm()) != DialogResult.OK) return;
+            dialog.Apply();
+            _store.Transaction(data =>
+            {
+                data.Settings.PassMark = policy.PassMark; data.Settings.HonorMark = policy.HonorMark;
+                data.Settings.GradeCurve = policy.GradeCurve; data.Settings.AssessmentWeights = policy.AssessmentWeights;
+            });
+            SchoolUi.Toast(this, "Grading policy saved", $"Pass mark {policy.PassMark}%, honor roll {policy.HonorMark}%");
+        });
         Command("Backup", () =>
         {
             using var dialog = new SaveFileDialog { Filter = "School backup|*.json", FileName = "northstar-backup.json" };

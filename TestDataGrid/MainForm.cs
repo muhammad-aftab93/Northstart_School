@@ -18,7 +18,7 @@ public sealed class MainForm : EnterpriseToolbarForm
     {
         ["Overview"] = "\u2302", ["Analytics"] = "\u25D4", ["Students"] = "\u263A", ["Staff"] = "\u265F", ["Courses"] = "\u2630", ["Enrollments"] = "\u271A",
         ["Attendance"] = "\u2714", ["Tasks"] = "\u2611", ["Timetable"] = "\u25F7", ["Finance"] = "\u00A4", ["Reports"] = "\u25A4", ["Assistant"] = "\u2726",
-        ["Audit Log"] = "\u2261", ["Settings"] = "\u2699", ["Control Explorer"] = "\u25EB"
+        ["Rooms"] = "\u25A3", ["Audit Log"] = "\u2261", ["Settings"] = "\u2699", ["Control Explorer"] = "\u25EB"
     };
 
     private static readonly Dictionary<string, string> Tips = new()
@@ -28,6 +28,7 @@ public sealed class MainForm : EnterpriseToolbarForm
         ["Courses"] = "Turn on **Showcase** to browse courses as a gallery. Press Enter on a course to jump to it in the list.",
         ["Attendance"] = "**Roll Call\u2026** takes a register for one course. The Voice button next to the search box searches by speech.",
         ["Tasks"] = "Switch on **Board / List** to drag tasks between the To do, In progress and Done lanes.",
+        ["Rooms"] = "Drag desks on the **loading table**. The lamp turns red when a room has fewer desks than its largest class; **Fit class** lays them out in rows.",
         ["Finance"] = "Pick an invoice and use **Record Payment**. Overdue invoices also appear as notifications in the tray.",
         ["Assistant"] = "Ask a question in the chat, or write a fee reminder with the prompt on the right. Use a student name or code such as ST-0007.",
         ["Settings"] = "Untick **Show page tips** below if you no longer want these hints."
@@ -40,7 +41,7 @@ public sealed class MainForm : EnterpriseToolbarForm
     private static readonly Dictionary<string, string> Sections = new()
     {
         ["Overview"] = "Insights", ["Analytics"] = "Insights", ["Students"] = "People", ["Staff"] = "People", ["Courses"] = "Academics", ["Enrollments"] = "Academics",
-        ["Attendance"] = "Academics", ["Tasks"] = "Operations", ["Timetable"] = "Operations", ["Finance"] = "Operations", ["Reports"] = "Operations", ["Assistant"] = "Operations", ["Audit Log"] = "Operations"
+        ["Attendance"] = "Academics", ["Tasks"] = "Operations", ["Timetable"] = "Operations", ["Rooms"] = "Operations", ["Finance"] = "Operations", ["Reports"] = "Operations", ["Assistant"] = "Operations", ["Audit Log"] = "Operations"
     };
     private readonly Label _identity = new() { Dock = DockStyle.Top, Height = 62, Padding = new Padding(24, 0, 12, 0), TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 17f, FontStyle.Bold) };
     private readonly EnterpriseStatusStrip _statusBar = new();
@@ -94,6 +95,7 @@ public sealed class MainForm : EnterpriseToolbarForm
         AddPage("Attendance", () => new AttendanceView(Store));
         AddPage("Tasks", () => new TasksView(Store));
         AddPage("Timetable", () => new ScheduleView(Store));
+        AddPage("Rooms", () => new RoomPlannerView(Store));
         AddPage("Finance", () => new FinanceView(Store));
         AddPage("Reports", () => new ReportsView(Store));
         AddPage("Assistant", () => new AssistantView(Store));

@@ -38,6 +38,11 @@ Northstar School is an offline Windows desktop sample for managing day-to-day sc
 - Task dialogs for removing records (archive or delete) and for restoring a backup (with an optional safety backup), markup dialogs for questions, About box and What's new
 - Splash screen while the school records load
 - **Grid Workshop** with a ribbon: Home, Query, Output, Layout and Tools tabs, quick access buttons, and a contextual "Pending changes" tab while edits are unsaved
+- **Grading policy** (Settings): pass and honor marks in value boxes, a score-to-grade-points curve in the profile editor and the assessment weights per term in a matrix; the Course Results report adds the pass rate and the average grade points from it
+- **Room Planner**: desks of each classroom dragged and resized on the loading table, saved in the settings, with a lamp that turns red when a room has fewer desks than the largest class scheduled in it (Fit class lays them out in rows)
+- Lesson widget with a time bar of the minutes left and a lamp while a lesson is in progress
+- Notification centre: **Review alerts** walks through unread warnings in the alarm dialog and marks them read as they are acknowledged
+- Reports can be limited to a day, week, month, year or custom period with the time filter
 - Control Explorer previews every control and has a Shell menu for the dialogs, alerts, overlay and flyout, and a shape editor that previews the drawn outline as a window
 
 The **Grid Workshop** is a separate feature showcase; it is not the school’s operational student screen.

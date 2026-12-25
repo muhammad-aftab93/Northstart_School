@@ -12,6 +12,8 @@ public sealed class ReportsView : UserControl
     private readonly SchoolStore _store;
     private readonly EnterpriseDropDownControl _reports;
     private readonly EnterpriseListViewControl _preview;
+    private readonly EnterpriseTimeFilterControl _period = new() { Width = 780, AccessibleName = "Report period", Enabled = false };
+    private readonly EnterpriseToggleButtonControl _usePeriod;
     public ReportsView(SchoolStore store)
     {
         _store = store; Dock = DockStyle.Fill; Font = SchoolUi.BodyFont;
@@ -21,13 +23,16 @@ public sealed class ReportsView : UserControl
         _reports.SetItems(new[] { "Outstanding Fees", "Attendance Summary", "Course Results", "Activity Log" });
         toolbar.AddControl("Report", _reports);
         toolbar.AddCommand("Refresh", Reload);
+        _usePeriod = toolbar.AddToggle("Limit to period", on => { _period.Enabled = on; Reload(); });
+        toolbar.AddControl("Period", _period);
+        _period.TimeFilterChanged += (_, _) => { if (_usePeriod.Checked) Reload(); };
         toolbar.AddCommand("PDF preview", ShowPdfPreview);
         async Task ExportAsyncTo(string extension)
         {
             using var dialog = new SaveFileDialog { Filter = extension.ToUpperInvariant() + "|*." + extension, FileName = "school-report." + extension };
             if (dialog.ShowDialog(FindForm()) != DialogResult.OK) return;
             using var busy = SchoolUi.Busy(this, "Exporting report\u2026");
-            try { await ExportService.Default.ExportToFileAsync(SchoolReports.Build(_store.Data, (string)_reports.SelectedItem!), extension, dialog.FileName); SchoolUi.Toast(this, "Report exported", Path.GetFileName(dialog.FileName), dialog.FileName); }
+            try { await ExportService.Default.ExportToFileAsync(CurrentReport(), extension, dialog.FileName); SchoolUi.Toast(this, "Report exported", Path.GetFileName(dialog.FileName), dialog.FileName); }
             catch (Exception exception) { SchoolUi.Report(this, exception.Message, "Report Export"); }
         }
         async Task ExportFileAsync(string filter, string fileName, Func<string, Task> write)
@@ -40,7 +45,7 @@ public sealed class ReportsView : UserControl
         }
         var formats = new[] { "pdf", "xlsx", "csv", "html", "json", "xml" }.Select(format => (format.ToUpperInvariant(), (Action)(() => _ = ExportAsyncTo(format)))).Concat(new (string, Action)[]
         {
-            ("DOCX (this report)", () => _ = ExportFileAsync("Word document|*.docx", "school-report.docx", path => File.WriteAllBytesAsync(path, EnterpriseWordEngine.Write(SchoolDocuments.BuildWordReport(SchoolReports.Build(_store.Data, (string)_reports.SelectedItem!)))))),
+            ("DOCX (this report)", () => _ = ExportFileAsync("Word document|*.docx", "school-report.docx", path => File.WriteAllBytesAsync(path, EnterpriseWordEngine.Write(SchoolDocuments.BuildWordReport(CurrentReport()))))),
             ("PDF pack (all reports)", () => _ = ExportFileAsync("PDF|*.pdf", "school-report-pack.pdf", path => File.WriteAllBytesAsync(path, EnterprisePdfEngine.Write(SchoolDocuments.BuildReportPack(_store.Data))))),
             ("Grade book (XLSX)", () => _ = ExportFileAsync("Excel workbook|*.xlsx", "grade-book.xlsx", path => File.WriteAllBytesAsync(path, EnterpriseSheetEngine.Write(SchoolDocuments.BuildGradeBook(_store.Data))))),
             ("Attendance ledger (streamed XLSX)", () => _ = ExportFileAsync("Excel workbook|*.xlsx", "attendance-ledger.xlsx", path =>
@@ -57,6 +62,9 @@ public sealed class ReportsView : UserControl
         SchoolUi.Apply(this);
     }
     private void Changed(object? sender, EventArgs e) => Reload();
+
+    /// <summary>The selected report, limited to the chosen period when the period filter is on.</summary>
+    private ExportDocument CurrentReport() => _usePeriod.Checked ? SchoolReports.Build(_store.Data, (string)_reports.SelectedItem!, _period.RangeStart, _period.RangeEnd) : SchoolReports.Build(_store.Data, (string)_reports.SelectedItem!);
 
     /// <summary>Shows the PDF pack of all reports in the themed viewer: paging, zoom, fit and text search.</summary>
     private void ShowPdfPreview()
@@ -75,7 +83,7 @@ public sealed class ReportsView : UserControl
     }
     private void Reload()
     {
-        var sheet = SchoolReports.Build(_store.Data, (string)_reports.SelectedItem!).Sheets[0];
+        var sheet = CurrentReport().Sheets[0];
         _preview.Items.Clear();
         _preview.ClearColumns();
         foreach (var column in sheet.Columns) _preview.AddColumn(column.Title, Math.Max(110, 900 / Math.Max(1, sheet.Columns.Count)));

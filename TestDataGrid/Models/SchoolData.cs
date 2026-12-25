@@ -160,6 +160,26 @@ public sealed class SchoolSettings
 
     [Display(Name = "Show start-of-day briefing", GroupName = "Lists", Order = 6, Description = "Shows an alert with the fees, tasks and lessons that need attention when the application starts.")]
     public bool ShowBriefing { get; set; } = true;
+
+    /// <summary>Lowest score that passes a course; edited in the grading policy dialog.</summary>
+    [Browsable(false)]
+    public int PassMark { get; set; } = 50;
+
+    /// <summary>Score from which a student makes the honor roll.</summary>
+    [Browsable(false)]
+    public int HonorMark { get; set; } = 85;
+
+    /// <summary>Grade points over the score as "score:points;..." pairs of an editable curve.</summary>
+    [Browsable(false)]
+    public string GradeCurve { get; set; } = "0:0;50:2;70:3;85:4;100:4";
+
+    /// <summary>Assessment weights, rows quiz, homework, exam and project, columns term 1, term 2 and final, as a serialized matrix.</summary>
+    [Browsable(false)]
+    public string AssessmentWeights { get; set; } = "20 20 10;20 20 10;40 40 60;20 20 20";
+
+    /// <summary>Desk layouts of the rooms as JSON: room name to desks of x, y, width and length in millimetres.</summary>
+    [Browsable(false)]
+    public string RoomLayouts { get; set; } = string.Empty;
 }
 
 public sealed class SchoolData
