@@ -507,9 +507,11 @@ public sealed class MainForm : EnterpriseToolbarForm
         using (var g = Graphics.FromImage(badge))
         {
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
             g.FillEllipse(Brushes.Firebrick, 0, 0, 31, 31);
             using var font = new Font("Segoe UI", unread > 9 ? 11f : 15f, FontStyle.Bold, GraphicsUnit.Pixel);
-            TextRenderer.DrawText(g, unread > 9 ? "9+" : unread.ToString(), font, new Rectangle(0, 0, 32, 32), Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            using var format = new StringFormat(StringFormat.GenericTypographic) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+            g.DrawString(unread > 9 ? "9+" : unread.ToString(), font, Brushes.White, new RectangleF(0, 0, 32, 32), format);
         }
 
         var handle = badge.GetHicon();
