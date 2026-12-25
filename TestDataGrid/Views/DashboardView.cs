@@ -119,6 +119,7 @@ public sealed class SchoolChart : Control
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e); e.Graphics.Clear(SchoolUi.Surface);
+        e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
         using var text = new SolidBrush(SchoolUi.Text);
         using var bar = new SolidBrush(SchoolUi.Accent);
         using var title = new Font("Segoe UI", 12f, FontStyle.Bold);
